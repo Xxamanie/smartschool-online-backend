@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  profile       Profile?
+  teacherClass  Class[]    @relation("TeacherClasses")
+  studentClass  Class[]    @relation("StudentClasses")
+  submissions   Submission[]
+  assignments   Assignment[]
+  attendances   Attendance[]
+  parentOf      Student[]  @relation("ParentStudents")
+  grades        Grade[]
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  phoneNumber String?
+  address     String?
+  birthDate   DateTime?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Class {
+  id          String   @id @default(cuid())
+  name        String
+  subject     String
+  description String?
+  teacherId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  teacher     User        @relation("TeacherClasses", fields: [teacherId], references: [id])
+  students    User[]      @relation("StudentClasses")
+  assignments Assignment[]
+  attendance  Attendance[]
+}
+
+model Assignment {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  dueDate     DateTime
+  classId     String
+  teacherId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  class       Class        @relation(fields: [classId], references: [id])
+  teacher     User         @relation(fields: [teacherId], references: [id])
+  submissions Submission[]
+}
+
+model Submission {
+  id           String   @id @default(cuid())
+  content      String
+  assignmentId String
+  studentId    String
+  grade        Float?
+  feedback     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  student      User       @relation(fields: [studentId], references: [id])
+}
+
+model Attendance {
+  id        String    @id @default(cuid())
+  date      DateTime
+  present   Boolean
+  classId   String
+  studentId String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  class     Class     @relation(fields: [classId], references: [id])
+  student   User      @relation(fields: [studentId], references: [id])
+}
+
+model Grade {
+  id        String   @id @default(cuid())
+  value     Float
+  subject   String
+  studentId String
+  termId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student   User     @relation(fields: [studentId], references: [id])
+  term      Term     @relation(fields: [termId], references: [id])
+}
+
+model Term {
+  id        String   @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  grades    Grade[]
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  parentId  String
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent    User     @relation("ParentStudents", fields: [parentId], references: [id])
+}
+
+// Role values: "ADMIN", "TEACHER", "STUDENT", "PARENT"
